@@ -45,3 +45,5 @@ class AfiliadoGimnasio(models.Model):
 
     def __str__(self):
         return f"{self.documento_identidad} - {self.nombres_completos} ({self.plan_suscripcion})"
+
+        # prueba automatica jenkins
