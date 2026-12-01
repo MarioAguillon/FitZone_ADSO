@@ -1,0 +1,64 @@
+services:
+  # 1. Base de Datos Relacional MySQL 8.4
+  db:
+    image: mysql:8.4
+    container_name: mysql_fitzone_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "3309:3306"
+    volumes:
+      - datos_mysql_fitzone:/var/lib/mysql
+    networks:
+      - red_fitzone
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  # 2. Backend Web Django + Gunicorn (FitZone)
+  web:
+    build: .
+    image: fitzone-adso:v1-compose
+    container_name: web_fitzone_django
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    networks:
+      - red_fitzone
+
+  # 3. Gestor Visual phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin_fitzone
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "8081:80"
+    networks:
+      - red_fitzone
+
+# Declaración de Volumen Persistente exclusivo para FitZone
+volumes:
+  datos_mysql_fitzone:
+
+    # Declaración de Red Privada Virtual
+networks:
+  red_fitzone:
+    driver: bridge
